@@ -1,0 +1,53 @@
+<header class="bar">
+  <span>Користувач: <strong>{{ auth.userName }}</strong></span>
+  <button type="button" (click)="auth.logout()">Вийти</button>
+</header>
+
+<section class="card">
+  <h2>Повідомлення</h2>
+  <form (ngSubmit)="send()">
+    <label for="message">Текст повідомлення</label>
+    <input id="message" name="message" [(ngModel)]="message" autocomplete="off" />
+    <button type="submit" class="primary" [disabled]="busy()">Надіслати</button>
+  </form>
+  @if (reply()) { <p>Розшифрована відповідь: <output>{{ reply() }}</output></p> }
+  @if (channel.sessionId()) { <p>Криптографічна сесія: <code>{{ channel.sessionId() }}</code></p> }
+  <p role="status">{{ status() }}</p>
+</section>
+
+<section class="card">
+  <h2>Криптографічні сесії</h2>
+  <button type="button" (click)="loadSessions()">Оновити</button>
+  <table>
+    <thead><tr><th>Ідентифікатор</th><th>Стан</th><th>Дійсна до</th></tr></thead>
+    <tbody>
+      @for (s of sessions(); track s.sessionId) {
+        <tr><td><code>{{ s.sessionId }}</code></td><td>{{ s.isValid ? 'валідна' : 'не валідна' }}</td><td>{{ s.expiresAt | date: 'HH:mm:ss' }}</td></tr>
+      } @empty {
+        <tr><td colspan="3">Сесій ще немає</td></tr>
+      }
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>HTTP-обмін із сервером</h2>
+  <button type="button" (click)="log.clear()">Очистити</button>
+  @for (e of log.entries(); track e.number) {
+    <details [class.failed]="(e.status ?? 200) >= 400 || e.status === 0">
+      <summary>#{{ e.number }} {{ e.method }} {{ e.url }} → {{ e.status ?? '…' }} ({{ e.durationMs ?? '…' }} мс)</summary>
+      @if (e.note) {
+        <p>Текст у формі: <q>{{ e.note.plainText }}</q></p>
+        @if (e.note.decryptedReply) { <p>Розшифрована відповідь: <q>{{ e.note.decryptedReply }}</q></p> }
+      }
+      <h3>Запит</h3>
+      <pre>@for (h of e.requestHeaders; track h[0]) {{{ h[0] }}: {{ h[1] }}
+}</pre>
+      @if (e.requestBody) { <pre>{{ e.requestBody | json }}</pre> }
+      <h3>Відповідь</h3>
+      <pre>@for (h of e.responseHeaders; track h[0]) {{{ h[0] }}: {{ h[1] }}
+}</pre>
+      @if (e.responseBody) { <pre>{{ e.responseBody | json }}</pre> }
+    </details>
+  }
+</section>
